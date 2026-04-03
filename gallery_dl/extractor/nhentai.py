@@ -22,7 +22,7 @@ class NhentaiGalleryExtractor(GalleryExtractor):
     example = "https://nhentai.net/g/12345/"
 
     def __init__(self, match):
-        url = self.root + "/api/gallery/" + match[1]
+        url = self.root + "/api/v2/galleries/" + match[1]
         GalleryExtractor.__init__(self, match, url)
 
     def metadata(self, page):
@@ -35,10 +35,16 @@ class NhentaiGalleryExtractor(GalleryExtractor):
         for tag in data["tags"]:
             info[tag["type"]].append(tag["name"])
 
+        def find_tag(kind, multiple=False):
+            result = [tag["name"] for tag in data["tags"] if tag["type"] == kind]
+            if multiple:
+                return result
+            return result[0] if result else ""
+
         language = ""
-        for language in info["language"]:
-            if language != "translated":
-                language = language.capitalize()
+        for result in find_tag("language", True):
+            if result != "translated":
+                language = result.capitalize()
                 break
 
         return {
@@ -49,29 +55,26 @@ class NhentaiGalleryExtractor(GalleryExtractor):
             "media_id"  : text.parse_int(data["media_id"]),
             "date"      : data["upload_date"],
             "scanlator" : data["scanlator"],
-            "artist"    : info["artist"],
-            "group"     : info["group"],
-            "parody"    : info["parody"],
-            "characters": info["character"],
+            "artist"    : find_tag("artist"),
+            "group"     : find_tag("group"),
+            "parody"    : find_tag("parody"),
+            "characters": find_tag("characters", True),
             "tags"      : info["tag"],
-            "type"      : info["category"][0] if info["category"] else "",
+            "category"  : find_tag("category"),
             "lang"      : util.language_to_code(language),
             "language"  : language,
         }
 
     def images(self, _):
-        exts = {"j": "jpg", "p": "png", "g": "gif", "w": "webp", "a": "avif"}
-
         data = self.data
-        ufmt = ("https://i{}.nhentai.net/galleries/" +
-                data["media_id"] + "/{}.{}").format
+        ufmt = "https://i{}.nhentai.net/{}".format
 
         return [
-            (ufmt(random.randint(1, 4), num, exts.get(img["t"], "jpg")), {
-                "width" : img["w"],
-                "height": img["h"],
+            (ufmt(random.randint(1, 4), img["path"]), {
+                "width" : img["width"],
+                "height": img["height"],
             })
-            for num, img in enumerate(data["images"]["pages"], 1)
+            for img in data["pages"]
         ]
 
 
@@ -123,5 +126,5 @@ class NhentaiSearchExtractor(NhentaiExtractor):
 class NhentaiFavoriteExtractor(NhentaiExtractor):
     """Extractor for nhentai favorites"""
     subcategory = "favorite"
-    pattern = r"(?:https?://)?nhentai\.net(/favorites/?)(?:\?([^#]+))?"
+    pattern = r"(?:https?://)?nhentai\.net(?:/user)?(/favorites/?)(?:\?([^#]+))?"
     example = "https://nhentai.net/favorites/"

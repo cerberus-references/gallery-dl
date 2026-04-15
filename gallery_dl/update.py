@@ -155,8 +155,8 @@ class UpdateJob(DownloadJob):
 
 class UpdateExtractor(Extractor):
     category = "update"
-    root = "https://github.com"
-    root_api = "https://api.github.com"
+    root = "https://codeberg.org"
+    root_api = "https://codeberg.org/api/v1"
     pattern = r"update(?::(.+))?"
 
     def items(self):

@@ -8,6 +8,9 @@
 
 """Extractors for Nitter instances"""
 
+import time
+import json
+import hashlib
 from .common import BaseExtractor, Message
 from .. import text, util
 import binascii
@@ -29,6 +32,78 @@ class NitterExtractor(BaseExtractor):
         self.user = self.groups[-2]
         self.user_id = self.groups[-1]
         self.user_obj = None
+
+    # Source https://nitter.catsarch.com/.within.website/x/cmd/anubis/static/js/main.mjs
+    # Source https://nitter.catsarch.com/.within.website/x/cmd/anubis/static/js/worker/sha256-webcrypto.mjs
+    def get_nonce_and_response(self, random_data, difficulty, max_retries=900):
+        nonce = 0
+        full_bytes = difficulty // 2
+        half_bytes = difficulty % 2
+
+        while nonce < max_retries:
+            s = random_data + str(nonce)
+            h = hashlib.sha256(s.encode()).digest()
+            is_valid = True
+
+            for i in range(full_bytes):
+                if h[i] != 0:
+                    is_valid = False
+                    break
+
+            if is_valid and half_bytes:
+                b = h[full_bytes]
+                v = b >> 4
+                if v != 0:
+                    is_valid = False
+
+            if is_valid:
+                return nonce, h.hex()
+
+            nonce += 1
+
+        return None, None
+
+    def perform_challenge(self, response, anubis_id):
+        challenge_page = response.text
+        challenge_data = json.loads(
+            text.extr(
+                challenge_page, 'id="anubis_challenge" type="application/json">', '<'
+            ))
+        difficulty = challenge_data.get('rules', {}).get('difficulty', 1)
+        random_data = challenge_data.get('challenge', {}).get('randomData')
+        st = time.time()
+        nonce, response_hash = self.get_nonce_and_response(
+            random_data, difficulty)
+        et = time.time()
+        if nonce is None or not response_hash:
+            self.log.warning(
+                f'failed to solve challenge at difficult level {difficulty}')
+            return response
+        performing_challenge = self.request(
+            'https://nitter.catsarch.com/.within.website/x/cmd/anubis/api/pass-challenge',
+            params={
+                'id': anubis_id,
+                'response': response_hash,
+                'nonce': nonce,
+                'redir': 'https://nitter.catsarch.com/',
+                'elapsedTime': int((et - st) * 1000)
+            }
+        )
+        if performing_challenge.status_code != 200:
+            self.warning(
+                f'failed to solve challenge at difficult level {difficulty}')
+            return False
+        return True
+
+    def request(self, url, method="GET", **kwargs):
+        response = super().request(url, method, **kwargs)
+        if cookies := response.cookies:
+            if anubis_id := next(cv for cn, cv in cookies.get_dict().items() if 'anubis' in cn):
+                self.log.info('Anubis challenge')
+                if self.perform_challenge(response, anubis_id) is True:
+                    print(self.session)
+                    return super().request(url, method, **kwargs)
+        return response
 
     def items(self):
         retweets = self.config("retweets", False)

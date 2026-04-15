@@ -61,7 +61,7 @@ pip_ as well:
 
 .. code:: bash
 
-    python3 -m pip install -U --force-reinstall --no-deps https://github.com/mikf/gallery-dl/archive/master.tar.gz
+    python3 -m pip install -U --force-reinstall --no-deps https://codeberg.org/mikf/gallery-dl/archive/master.tar.gz
 
 Omit :code:`--no-deps` if Requests_ hasn't been installed yet.
 
@@ -82,9 +82,9 @@ Standalone Executable
 Prebuilt executable files with a Python interpreter and
 required Python packages included are available for
 
-- `Windows <https://github.com/mikf/gallery-dl/releases/download/v1.31.10/gallery-dl.exe>`__
+- `Windows <https://codeberg.org/mikf/gallery-dl/releases/download/v1.31.10/gallery-dl.exe>`__
   (Requires `Microsoft Visual C++ Redistributable Package (x86) <https://aka.ms/vs/17/release/vc_redist.x86.exe>`__)
-- `Linux   <https://github.com/mikf/gallery-dl/releases/download/v1.31.10/gallery-dl.bin>`__
+- `Linux   <https://codeberg.org/mikf/gallery-dl/releases/download/v1.31.10/gallery-dl.bin>`__
 
 
 Nightly Builds
@@ -147,7 +147,7 @@ Using the Dockerfile in the repository:
 
 .. code:: bash
 
-    git clone https://github.com/mikf/gallery-dl.git
+    git clone https://codeberg.org/mikf/gallery-dl.git
     cd gallery-dl/
     docker build -t gallery-dl:latest .
 

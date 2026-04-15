@@ -542,22 +542,8 @@ def HTTPBasicAuth(username, password, type=b"Basic"):
     return _apply
 
 
-class ModuleProxy():
-    __slots__ = ()
-
-    def __getitem__(self, key, modules=sys.modules):
-        try:
-            return modules[key]
-        except KeyError:
-            pass
-        try:
-            __import__(key)
-        except ImportError:
-            modules[key] = NONE
-            return NONE
-        return modules[key]
-
-    __getattr__ = __getitem__
+# ModuleProxy removed — replaced with static dict in GLOBALS["std"]
+# to prevent arbitrary module imports via eval() expressions
 
 
 class LazyPrompt():
@@ -755,7 +741,26 @@ GLOBALS = {
     "restart"  : raises(exception.RestartExtraction),
     "hash_sha1": sha1,
     "hash_md5" : md5,
-    "std"      : ModuleProxy(),
+    "std"      : {
+        "re"          : __import__("re"),
+        "math"        : __import__("math"),
+        "json"        : __import__("json"),
+        "string"      : __import__("string"),
+        "html"        : __import__("html"),
+        "hashlib"     : __import__("hashlib"),
+        "base64"      : __import__("base64"),
+        "binascii"    : __import__("binascii"),
+        "urllib.parse" : __import__("urllib.parse"),
+        "collections" : __import__("collections"),
+        "itertools"   : __import__("itertools"),
+        "functools"   : __import__("functools"),
+        "operator"    : __import__("operator"),
+        "textwrap"    : __import__("textwrap"),
+        "unicodedata" : __import__("unicodedata"),
+        "datetime"    : __import__("datetime"),
+        "calendar"    : __import__("calendar"),
+        "time"        : __import__("time"),
+    },
     "re"       : text.re_module,
     "exts_image"  : EXTS_IMAGE,
     "exts_video"  : EXTS_VIDEO,

@@ -101,7 +101,6 @@ class NitterExtractor(BaseExtractor):
             if anubis_id := next(cv for cn, cv in cookies.get_dict().items() if 'anubis' in cn):
                 self.log.info('Anubis challenge')
                 if self.perform_challenge(response, anubis_id) is True:
-                    print(self.session)
                     return super().request(url, method, **kwargs)
         return response
 

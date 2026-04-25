@@ -264,6 +264,7 @@ modules = [
     "yiffverse",
     "yourlesbians",
     "zerochan",
+    "zillow",
     "booru",
     "moebooru",
     "foolfuuka",

@@ -127,26 +127,26 @@ class ZillowListingExtractor(ZillowExtractor):
         self.prop = None
 
     def items(self):
-    page = self.request_listing_page(self.url).text
-    props = self._extract_nextdata(page)["props"]["pageProps"]
-    prop = self._extract_property(props)
-    if not prop:
-        raise self.exc.NotFoundError("listing")
+        page = self.request_listing_page(self.url).text
+        props = self._extract_nextdata(page)["props"]["pageProps"]
+        prop = self._extract_property(props)
+        if not prop:
+            raise self.exc.NotFoundError("listing")
 
-    address = prop.get("address") or {}
-    data = {
-        "zpid"   : str(prop.get("zpid", self.zpid)),
-        "address": prop.get("streetAddress") or address.get("streetAddress"),
-        "city"   : prop.get("city") or address.get("city"),
-        "state"  : prop.get("state") or address.get("state"),
-        "zipcode": prop.get("zipcode") or address.get("zipcode"),
-    }
+        address = prop.get("address") or {}
+        data = {
+            "zpid"   : str(prop.get("zpid", self.zpid)),
+            "address": prop.get("streetAddress") or address.get("streetAddress"),
+            "city"   : prop.get("city") or address.get("city"),
+            "state"  : prop.get("state") or address.get("state"),
+            "zipcode": prop.get("zipcode") or address.get("zipcode"),
+        }
 
-    photos = self._extract_photos(prop)
-    data["count"] = len(photos)
-    yield Message.Directory, "", data
+        photos = self._extract_photos(prop)
+        data["count"] = len(photos)
+        yield Message.Directory, "", data
 
-    for data["num"], (url, fallbacks) in enumerate(photos, 1):
-        text.nameext_from_url(url, data)
-        data["_fallback"] = fallbacks
-        yield Message.Url, url, data
+        for data["num"], (url, fallbacks) in enumerate(photos, 1):
+            text.nameext_from_url(url, data)
+            data["_fallback"] = fallbacks
+            yield Message.Url, url, data

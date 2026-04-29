@@ -781,6 +781,79 @@ class InstagramCollectionExtractor(InstagramExtractor):
         return self.api.user_collection(self.collection_id)
 
 
+class InstagramSavedAudioExtractor(InstagramExtractor):
+    """Extractor for Instagram saved audio"""
+    subcategory = "saved-audio"
+    directory_fmt = ("{category}", "{username}", "audio")
+    filename_fmt = "{artist} - {title} [{audio_id}].{extension}"
+    archive_fmt = "audio_{audio_id}"
+    pattern = USER_PATTERN + r"/saved/audio/?$"
+    example = "https://www.instagram.com/USER/saved/audio/"
+
+    def _init(self):
+        InstagramExtractor._init(self)
+        self._fb_dtsg = None
+        self._lsd = None
+
+    def items(self):
+        self.login()
+        self._fetch_tokens()
+
+        data = {"username": self.item}
+        yield Message.Directory, "", data
+
+        for item in self.api.user_saved_audio(
+                self._fb_dtsg, self._lsd, self.item):
+            track = item.get("track") or item.get("original_sound") or {}
+
+            audio_url = track.get("progressive_download_url")
+            if not audio_url:
+                continue
+
+            audio_id = (track.get("audio_asset_id") or
+                        track.get("audio_id") or
+                        track.get("id", ""))
+            artist = (track.get("display_artist") or
+                      track.get("ig_artist", {}).get("username") or
+                      "Unknown")
+
+            file = text.nameext_from_url(audio_url, {
+                "audio_id"        : audio_id,
+                "title"           : track.get("title") or "Unknown",
+                "artist"          : artist,
+                "subtitle"        : track.get("subtitle", ""),
+                "duration_ms"     : track.get("duration_in_ms", 0),
+                "is_explicit"     : track.get("is_explicit", False),
+                "audio_cluster_id": track.get("audio_cluster_id", ""),
+            })
+            file.update(data)
+            yield Message.Url, audio_url, file
+
+            artwork_url = (track.get("cover_artwork_uri") or
+                           track.get("cover_artwork_thumbnail_uri"))
+            if artwork_url and self.config("artwork", False):
+                artwork = file.copy()
+                artwork["extension"] = "jpg"
+                artwork["_http_headers"] = {"User-Agent": util.USERAGENT_CHROME}
+                yield Message.Url, artwork_url, artwork
+
+    def _fetch_tokens(self):
+        if self._fb_dtsg is not None:
+            return
+
+        url = "{}/{}/saved/audio/".format(self.root, self.item)
+        page = self.request(url).text
+
+        match = text.re(r'"DTSGInitialData"[^}]*"token":"([^"]+)"').search(page)
+        self._fb_dtsg = match.group(1) if match else ""
+
+        match = text.re(r'"LSD"[^}]*"token":"([^"]+)"').search(page)
+        self._lsd = match.group(1) if match else ""
+
+        if not self._fb_dtsg:
+            self.log.warning("Could not extract fb_dtsg token")
+
+
 class InstagramStoriesTrayExtractor(InstagramExtractor):
     """Extractor for your Instagram account's stories tray"""
     subcategory = "stories-tray"
@@ -1168,6 +1241,10 @@ class InstagramRestAPI():
         params = {"count": 50}
         return self._pagination(endpoint, params, media=True)
 
+    def user_saved_audio(self, fb_dtsg, lsd, username):
+        endpoint = "/v1/music/playlist/bookmarked/"
+        return self._pagination_audio(endpoint, fb_dtsg, lsd, username)
+
     def user_tagged(self, user_id):
         endpoint = f"/v1/usertags/{user_id}/feed/"
         params = {"count": 20}
@@ -1268,14 +1345,67 @@ class InstagramRestAPI():
                 return extr._update_cursor(None)
             params["max_id"] = extr._update_cursor(next_max_id)
 
+    def _pagination_audio(self, endpoint, fb_dtsg, lsd, username):
+        extr = self.extractor
+        cursor = extr._init_cursor() or ""
+        url = "https://www.instagram.com/api" + endpoint
+
+        while True:
+            data = {
+                "cursor" : cursor,
+                "__d"    : "www",
+                "__user" : "0",
+                "__a"    : "1",
+                "fb_dtsg": fb_dtsg,
+                "lsd"    : lsd,
+            }
+            headers = {
+                "Accept"        : "*/*",
+                "Content-Type"  : "application/x-www-form-urlencoded",
+                "Origin"        : "https://www.instagram.com",
+                "Referer"       : extr.root + "/" + username + "/saved/audio/",
+                "X-ASBD-ID"     : "129477",
+                "X-FB-LSD"      : lsd,
+                "X-IG-D"        : "www",
+                "Sec-Fetch-Dest": "empty",
+                "Sec-Fetch-Mode": "cors",
+                "Sec-Fetch-Site": "same-origin",
+            }
+
+            response = extr.request(url, method="POST", data=data,
+                                    headers=headers)
+            raw = response.text
+
+            if raw.startswith("for (;;);"):
+                raw = raw[9:]
+
+            try:
+                result = util.json_loads(raw)
+            except Exception:
+                extr.log.error("Failed to parse audio API response")
+                return
+
+            if "error" in result:
+                extr.log.error("Audio API error: %s",
+                               result.get("errorSummary", "Unknown"))
+                return
+
+            payload = result.get("payload") or result
+            yield from payload.get("items", [])
+
+            page_info = payload.get("page_info", {})
+            if not page_info.get("more_available"):
+                return extr._update_cursor(None)
+            cursor = extr._update_cursor(page_info.get("next_max_id", ""))
+
 
 class InstagramGraphqlAPI():
 
     def __init__(self, extractor):
         self.extractor = extractor
-        self.user_collection = self.user_saved = self.reels_media = \
-            self.highlights_media = self.guide = self.guide_media = \
-            self._unsupported
+        self.user_collection = self.user_saved = self.user_saved_audio = \
+            self.reels_media = self.highlights_media = self.guide = \
+            self.guide_media = self._unsupported
         self._json_dumps = util.json_dumps
 
         api = InstagramRestAPI(extractor)

@@ -1,9 +1,5 @@
-import re
-from html import unescape
-from urllib.parse import unquote, urljoin
-
 from .common import Extractor, Message
-from .. import text
+from .. import text, util
 
 
 class ArtfightExtractor(Extractor):
@@ -19,17 +15,10 @@ class ArtfightExtractor(Extractor):
     def _init_user(self, match):
         self._init_url(match)
         self.username_url = match.group(1)
-        self.username = unquote(self.username_url)
+        self.username = text.unquote(self.username_url)
 
     def _absolute_url(self, url):
-        return urljoin(self.root, unescape(url))
-
-    def _dedupe(self, urls):
-        seen = set()
-        for url in urls:
-            if url and url not in seen:
-                seen.add(url)
-                yield url
+        return text.urljoin(self.root, text.unescape(url))
 
     def _next_page(self, page):
         patterns = (
@@ -38,19 +27,18 @@ class ArtfightExtractor(Extractor):
         )
 
         for pattern in patterns:
-            match = re.search(pattern, page)
+            match = text.re(pattern).search(page)
             if match:
                 return self._absolute_url(match.group(1))
 
         return None
 
     def _links(self, page, path):
-        links = re.findall(
-            r'href=["\']([^"\']*/' + path + r'/\d+(?:[./][^"\']*)?)["\']',
-            page,
-        )
+        links = text.re(
+            rf'href=["\']([^"\']*/{path}/\d+(?:[./][^"\']*)?)["\']'
+        ).findall(page)
 
-        for link in self._dedupe(links):
+        for link in util.unique(links):
             yield self._absolute_url(link)
 
     def _attack_links(self, page):
@@ -62,7 +50,7 @@ class ArtfightExtractor(Extractor):
     def _is_artwork_image(self, url):
         lower = url.lower()
 
-        if not re.search(r"\.(?:jpg|jpeg|png|gif|webp)(?:\?|$)", lower):
+        if not text.re(r"\.(?:jpg|jpeg|png|gif|webp)(?:\?|$)").search(lower):
             return False
 
         blocked = (
@@ -90,26 +78,26 @@ class ArtfightExtractor(Extractor):
 
         urls = []
         for pattern in patterns:
-            urls.extend(re.findall(pattern, page))
+            urls.extend(text.re(pattern).findall(page))
 
         urls = (self._absolute_url(url) for url in urls)
 
-        for url in self._dedupe(urls):
+        for url in util.unique(urls):
             if self._is_artwork_image(url):
                 yield url
 
     def _extract_character_image(self, page):
-        urls = re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', page)
+        urls = text.re(r'<img[^>]+src=["\']([^"\']+)["\']').findall(page)
         urls = (self._absolute_url(url) for url in urls)
 
-        for url in self._dedupe(urls):
+        for url in util.unique(urls):
             if self._is_artwork_image(url):
                 return url
 
         return None
 
     def _extract_attack_metadata(self, page, attack_url):
-        match = re.search(r"/attack/(\d+)", attack_url)
+        match = text.re(r"/attack/(\d+)").search(attack_url)
         attack_id = match.group(1) if match else "unknown"
 
         title = text.extr(page, "<title>Art Fight -  Attack: ", "</title>")
@@ -123,7 +111,7 @@ class ArtfightExtractor(Extractor):
                 '"',
             )
 
-        artist = unquote(artist).strip() if artist else "unknown"
+        artist = text.unquote(artist).strip() if artist else "unknown"
 
         return {
             "id": attack_id,
@@ -133,14 +121,14 @@ class ArtfightExtractor(Extractor):
         }
 
     def _extract_character_metadata(self, page, character_url):
-        match = re.search(r"/character/(\d+)", character_url)
+        match = text.re(r"/character/(\d+)").search(character_url)
         character_id = match.group(1) if match else "unknown"
 
         title = text.extr(page, "<title>Art Fight -  Character: ", "</title>")
         title = text.unescape(title.strip()) if title else character_id
 
         artist = text.extr(page, '<strong><a href="/~', '"')
-        artist = unquote(artist).strip() if artist else "unknown"
+        artist = text.unquote(artist).strip() if artist else "unknown"
 
         return {
             "id": character_id,
@@ -367,11 +355,11 @@ class ArtfightArtAssetsExtractor(ArtfightExtractor):
         title = text.extr(page, "<title>", "</title>")
         title = text.unescape(title.strip()) if title else "Art Assets"
 
-        urls = re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', page)
+        urls = text.re(r'<img[^>]+src=["\']([^"\']+)["\']').findall(page)
         urls = (self._absolute_url(url) for url in urls)
 
         image_urls = [
-            url for url in self._dedupe(urls)
+            url for url in util.unique(urls)
             if self._is_artwork_image(url)
         ]
 

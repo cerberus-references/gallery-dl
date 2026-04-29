@@ -445,6 +445,12 @@ Consider all listed sites to potentially be NSFW.
     <td>Folders</td>
     <td></td>
 </tr>
+<tr id="grok" title="grok">
+    <td>Grok</td>
+    <td>https://grok.com/</td>
+    <td>Conversation Shares, Imagine Posts</td>
+    <td></td>
+</tr>
 <tr id="harvardlawnuremberg" title="harvardlawnuremberg">
     <td>Harvard Law School Nuremberg Trials Project</td>
     <td>https://nuremberg.law.harvard.edu/</td>

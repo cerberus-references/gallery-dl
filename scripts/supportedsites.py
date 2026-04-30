@@ -352,6 +352,10 @@ SUBCATEGORY_MAP = {
     "furaffinity": {
         "submissions": "New Submissions",
     },
+    "grok": {
+        "conversation": "Conversation Shares",
+        "imagine"     : "Imagine Posts",
+    },
     "hatenablog": {
         "archive": "Archive",
         "entry"  : "Individual Posts",

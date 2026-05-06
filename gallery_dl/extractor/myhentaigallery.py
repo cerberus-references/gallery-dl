@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
 
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 2 as
+# published by the Free Software Foundation.
+
 """Extractors for https://myhentaigallery.com/"""
 
 from .common import Extractor, GalleryExtractor, Message
@@ -68,20 +72,18 @@ class MyhentaigalleryTagExtractor(MyhentaigalleryBase, Extractor):
 
     def galleries(self):
         root = self.root
-        base_path = self.groups[0]                    # e.g. "artist/514"
+        base_path = self.groups[0]
         page_num = 1
         url = f"{root}/a/{base_path}"
 
         while url:
             page = self.request(url).text
 
-            # Extract gallery links
             for inner in text.extract_iter(page, '<div class="comic-inner">', "<div"):
                 href = text.extr(inner, 'href="', '"')
                 if href and href.startswith('/a/'):
                     yield root + href
 
-            # Pagination - Look for next page like /artist/514/2
             page_num += 1
             next_url = f"/a/{base_path}/{page_num}"
 

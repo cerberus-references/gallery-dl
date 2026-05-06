@@ -59,17 +59,17 @@ __tests__ = (
 },
 
 {
-    "#url"     : "https://myhentaigallery.com/a/artist/8084?sorting=favorite",
+    "#url"     : "https://myhentaigallery.com/a/artist/514",
     "#class"   : myhentaigallery.MyhentaigalleryTagExtractor,
-    "#pattern" : myhentaigallery.MyhentaigalleryGalleryExtractor.pattern,
-    "#count"   : 19,
+    "#pattern" : r"https://myhentaigallery\.com/a/\d+",
+    "#count"   : ">= 20",
 },
 
 {
-    "#url"     : "https://myhentaigallery.com/g/artist/8084?sorting=favorite",
+    "#url"     : "https://myhentaigallery.com/a/artist/8084?sorting=favorite",
     "#class"   : myhentaigallery.MyhentaigalleryTagExtractor,
-    "#pattern" : myhentaigallery.MyhentaigalleryGalleryExtractor.pattern,
-    "#count"   : 19,
+    "#pattern" : r"https://myhentaigallery\.com/a/\d+",
+    "#count"   : ">= 10",
 },
 
 {

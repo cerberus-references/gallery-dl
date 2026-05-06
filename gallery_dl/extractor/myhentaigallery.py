@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License version 2 as
-# published by the Free Software Foundation.
-
 """Extractors for https://myhentaigallery.com/"""
 
 from .common import Extractor, GalleryExtractor, Message
@@ -18,15 +14,15 @@ class MyhentaigalleryBase():
 
 
 class MyhentaigalleryGalleryExtractor(MyhentaigalleryBase, GalleryExtractor):
-    """Extractor for image galleries from myhentaigallery.com"""
+    """Extractor for single image galleries"""
     directory_fmt = ("{category}", "{gallery_id} {artist:?[/] /J, }{title}")
     pattern = BASE_PATTERN + r"/(?:a|g(?:allery/(?:thumbnails|show))?)/(\d+)"
     example = "https://myhentaigallery.com/a/12345"
 
     def __init__(self, match):
+        GalleryExtractor.__init__(self, match)
         self.gallery_id = match[1]
-        url = f"{self.root}/a/{self.gallery_id}"
-        GalleryExtractor.__init__(self, match, url)
+        self.page_url = f"{self.root}/a/{self.gallery_id}"
 
     def _init(self):
         self.session.headers["Referer"] = self.page_url
@@ -53,17 +49,17 @@ class MyhentaigalleryGalleryExtractor(MyhentaigalleryBase, GalleryExtractor):
 
     def images(self, page):
         return [
-            (text.unescape(text.extr(url, 'src="', '"')).replace(
-                "/thumbnail/", "/original/"), None)
+            (text.unescape(text.extr(url, 'src="', '"'))
+             .replace("/thumbnail/", "/original/"), None)
             for url in text.extract_iter(page, 'class="comic-thumb"', '</div>')
         ]
 
 
 class MyhentaigalleryTagExtractor(MyhentaigalleryBase, Extractor):
-    """Extractor for myhentaigallery tag searches"""
+    """Extractor for artist / category / group / parody pages"""
     subcategory = "tag"
-    pattern = BASE_PATTERN + r"/[ag]/((artist|category|group|parody)/(\d+).*)"
-    example = "https://myhentaigallery.com/a/category/123"
+    pattern = BASE_PATTERN + r"/[ag]/((?:artist|category|group|parody)/[^/?#]+)"
+    example = "https://myhentaigallery.com/a/artist/514"
 
     def items(self):
         data = {"_extractor": MyhentaigalleryGalleryExtractor}
@@ -72,17 +68,25 @@ class MyhentaigalleryTagExtractor(MyhentaigalleryBase, Extractor):
 
     def galleries(self):
         root = self.root
-        url = f"{root}/a/{self.groups[0]}"
+        base_path = self.groups[0]                    # e.g. "artist/514"
+        page_num = 1
+        url = f"{root}/a/{base_path}"
 
-        while True:
+        while url:
             page = self.request(url).text
 
-            for inner in text.extract_iter(
-                    page, '<div class="comic-inner">', "<div"):
-                yield root + text.extr(inner, 'href="', '"')
+            # Extract gallery links
+            for inner in text.extract_iter(page, '<div class="comic-inner">', "<div"):
+                href = text.extr(inner, 'href="', '"')
+                if href and href.startswith('/a/'):
+                    yield root + href
 
-            try:
-                pos = page.index(">Next<")
-            except ValueError:
-                return
-            url = root + text.rextr(page, 'href="', '"', pos)
+            # Pagination - Look for next page like /artist/514/2
+            page_num += 1
+            next_url = f"/a/{base_path}/{page_num}"
+
+            # Check if next page link actually exists
+            if f'href="{next_url}"' not in page and f'href="/a/{base_path}/{page_num}"' not in page:
+                break
+
+            url = root + next_url

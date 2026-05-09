@@ -147,6 +147,7 @@ modules = [
     "mangataro",
     "mangatown",
     "mangoxo",
+    "mihuashi",
     "misskey",
     "mixdrop",
     "motherless",

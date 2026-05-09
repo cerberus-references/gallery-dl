@@ -775,6 +775,12 @@ Consider all listed sites to potentially be NSFW.
     <td>Albums, Channels</td>
     <td>Supported</td>
 </tr>
+<tr id="mihuashi" title="mihuashi">
+    <td>Mihuashi</td>
+    <td>https://www.mihuashi.com/</td>
+    <td>Artists, Artworks</td>
+    <td>Supported</td>
+</tr>
 <tr id="mixdrop" title="mixdrop">
     <td>MixDrop</td>
     <td>https://mixdrop.ag/</td>

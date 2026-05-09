@@ -5101,6 +5101,35 @@ Note
     port than the default.
 
 
+extractor.onlycomix.lang_mode
+--------------------
+Type
+    ``string``
+Default
+    ``first``
+Description
+    How to handle and download different translations.
+
+    ``first``
+        Download the first language listed
+    ``all``
+        Download all languages
+    ``best``
+        Download the first language in your lang_prefs list provided by the comic
+
+
+extractor.onlycomix.lang_prefs
+--------------------
+Type
+    ``list``
+Default
+    ``[]``
+Description
+    Your prefered languages, in order. See ``lang_mode``.
+
+    Example: [``English``, ``Japanese``, ``Chinese``]
+
+
 extractor.paheal.metadata
 -------------------------
 Type

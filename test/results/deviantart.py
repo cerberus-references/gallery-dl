@@ -947,6 +947,27 @@ __tests__ = (
 },
 
 {
+    "#url"     : "https://www.deviantart.com/aicostumemodeling/art/Pond-Fantasy-Scene-Concept-1332197046",
+    "#comment" : "video as primary file with additionalMedia",
+    "#category": ("", "deviantart", "deviation"),
+    "#class"   : deviantart.DeviantartDeviationExtractor,
+    "#archive" : False,
+    "#pattern" : (
+        r"https://wixmp-ed30a86b8c4ca887773594c2\.wixmp\.com"
+        r"/v/mp4/c08d7d86-e91d-4130-be8b-86750b4c4ecb"
+        r"/dm15lti-2af2900a-4de4-4009-b62c-6b3d403543c8"
+        r"\.VideoQualities\.res_1080p\..+\.mp4",
+        r"https://images-wixmp-ed30a86b8c4ca887773594c2\.wixmp\.com"
+        r"/f/c08d7d86-e91d-4130-be8b-86750b4c4ecb"
+        r"/dm15lti-c3378108-98ee-4c45-acbc-934adc013a97\.png\?token=ey.+",
+    ),
+
+    "index"     : 1332197046,
+    "index_file": {0, 1167587535},
+    "count"     : 2,
+},
+
+{
     "#url"     : "https://www.deviantart.com/exusiasword/art/Zenith-and-Silpha-combo-1186254616",
     "#comment" : "JSON escapes in 'additionalMedia' (#6653)",
     "#category": ("", "deviantart", "deviation"),

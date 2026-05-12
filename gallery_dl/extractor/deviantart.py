@@ -1108,9 +1108,18 @@ class DeviantartDeviationExtractor(DeviantartExtractor):
         deviation["count"] = 1 + len(additional_media)
         yield deviation
 
+        # Primary file has been emitted. Subsequent yields represent
+        # additionalMedia entries (images). Drop fields that would cause
+        # items() to re-emit the primary file, and ensure 'content' exists
+        # so the eclipse_media URI has somewhere to land (deviations whose
+        # primary is a video or flash have no 'content' key).
+        deviation.pop("videos", None)
+        deviation.pop("flash", None)
+        content = deviation.setdefault("content", {})
+
         for index, post in enumerate(additional_media):
             uri = eclipse_media(post["media"], "fullview")[0]
-            deviation["content"]["src"] = uri
+            content["src"] = uri
             deviation["num"] += 1
             deviation["index_file"] = post["fileId"]
             # Download only works on purchased materials - no way to check

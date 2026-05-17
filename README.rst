@@ -40,6 +40,7 @@ Optional
 - Psycopg_: PostgreSQL archive support
 - truststore_: Native system certificate support
 - Jinja_: Jinja template support
+- Basedflare-Session_: Basedflare bot protection handling
 
 
 Installation

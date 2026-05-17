@@ -19,6 +19,11 @@ import urllib.parse
 import requests
 import requests.auth
 
+try:
+    from basedflare_session import BasedSession as _Session
+except ImportError:
+    _Session = requests.Session
+
 from . import text
 
 
@@ -37,7 +42,7 @@ def concat(*args):
     return "&".join(quote(item) for item in args)
 
 
-class OAuth1Session(requests.Session):
+class OAuth1Session(_Session):
     """Extension to requests.Session to support OAuth 1.0"""
 
     def __init__(self, consumer_key, consumer_secret,

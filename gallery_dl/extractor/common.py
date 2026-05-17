@@ -26,6 +26,11 @@ from .message import Message
 from .. import config, output, text, util, dt, cache, exception
 urllib3 = requests.packages.urllib3
 
+try:
+    from basedflare_session import BasedSession as _Session
+except ImportError:
+    _Session = requests.Session
+
 
 class Extractor():
 
@@ -524,7 +529,7 @@ class Extractor():
                 self.request_interval_429)
 
     def _init_session(self):
-        self.session = session = requests.Session()
+        self.session = session = _Session()
         headers = session.headers
         headers.clear()
         ssl_options = ssl_ciphers = 0

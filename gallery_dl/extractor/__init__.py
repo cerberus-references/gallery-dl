@@ -215,6 +215,7 @@ modules = [
     "snapchat",
     "soundgasm",
     "speakerdeck",
+    "steamcommunity",
     "steamgriddb",
     "subscribestar",
     "sxypix",

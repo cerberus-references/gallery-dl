@@ -380,7 +380,7 @@ class KemonoExtractor(Extractor):
                 "type" : "avatar",
                 "title": "avatar",
             })
-            url = f"https://img.kemono.cr/icons/{service}/{creator_id}"
+            url = f"{self.root.replace('://', '://img.')}/icons/{service}/{creator_id}"
             text.nameext_from_url(url, avatar)
             if not avatar["extension"]:
                 avatar["extension"] = "jpg"
@@ -395,7 +395,7 @@ class KemonoExtractor(Extractor):
                 "type" : "banner",
                 "title": "banner",
             })
-            url = f"https://img.kemono.cr/banners/{service}/{creator_id}"
+            url = f"{self.root.replace('://', '://img.')}/banners/{service}/{creator_id}"
             text.nameext_from_url(url, banner)
             if not banner["extension"]:
                 banner["extension"] = "jpg"

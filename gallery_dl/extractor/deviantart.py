@@ -114,7 +114,7 @@ class DeviantartExtractor(Extractor):
         if username:
             self.cookies_update(self.cache(
                 self._login_impl, username, password,
-                _exp=28*86400, _mem=False))
+                _exp=3600, _mem=False))
             return True
 
     def _login_impl(self, username, password):

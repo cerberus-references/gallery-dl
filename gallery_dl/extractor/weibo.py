@@ -76,7 +76,6 @@ class WeiboExtractor(Extractor):
         return response
 
     def items(self):
-        original_retweets = (self.retweets == "original")
         is_like = text.re(r"\d-\d\d?赞过").search
 
         for status in self.statuses():
@@ -90,57 +89,62 @@ class WeiboExtractor(Extractor):
                     self.log.debug("Skipping %s (retweet)", status["id"])
                     continue
 
-                # videos of the original post are in status
-                # images of the original post are in status["retweeted_status"]
                 files = []
                 self._extract_status(status, files)
+                if files:
+                    yield from self._emit_status(status, files, is_like)
+
+                files = []
                 self._extract_status(status["retweeted_status"], files)
-
-                if original_retweets:
-                    status = status["retweeted_status"]
+                if files:
+                    yield from self._emit_status(
+                        status["retweeted_status"], files, is_like)
             else:
                 files = []
                 self._extract_status(status, files)
+                if files:
+                    yield from self._emit_status(status, files, is_like)
 
-            if title := status.get("title"):
-                if is_like(title.get("text") or ""):
-                    if not self.likes:
-                        self.log.debug("Skipping %s (赞过 like)", status["id"])
-                        continue
-                    status["like"] = True
-                else:
-                    status["like"] = False
+    def _emit_status(self, status, files, is_like):
+        if title := status.get("title"):
+            if is_like(title.get("text") or ""):
+                if not self.likes:
+                    self.log.debug("Skipping %s (赞过 like)", status["id"])
+                    return
+                status["like"] = True
             else:
-                status["like"] = None
+                status["like"] = False
+        else:
+            status["like"] = None
 
-            if self.longtext and status.get("isLongText") and \
-                    status["text"].endswith('class="expand">展开</span>'):
-                status = self._status_by_id(status["id"])
+        if self.longtext and status.get("isLongText") and \
+                status["text"].endswith('class="expand">展开</span>'):
+            status = self._status_by_id(status["id"])
 
-            status["date"] = self.parse_datetime(
-                status["created_at"], "%a %b %d %H:%M:%S %z %Y")
-            status["count"] = len(files)
-            yield Message.Directory, "", status
+        status["date"] = self.parse_datetime(
+            status["created_at"], "%a %b %d %H:%M:%S %z %Y")
+        status["count"] = len(files)
+        yield Message.Directory, "", status
 
-            num = 0
-            for file in files:
-                url = file["url"]
-                if not url:
-                    continue
-                if url.startswith("http:"):
-                    url = "https:" + url[5:]
-                if "filename" not in file:
-                    text.nameext_from_url(url, file)
-                    if file["extension"] == "json":
-                        file["extension"] = "mp4"
-                if file["extension"] == "m3u8":
-                    url = "ytdl:" + url
-                    file["_ytdl_manifest"] = "hls"
-                    file["extension"] = "mp4"
-                num += 1
-                file["status"] = status
-                file["num"] = num
-                yield Message.Url, url, file
+        num = 0
+        for fileref in files:
+            url = fileref["url"]
+            if not url:
+                continue
+            if url.startswith("http:"):
+                url = "https:" + url[5:]
+            if "filename" not in fileref:
+                text.nameext_from_url(url, fileref)
+                if fileref["extension"] == "json":
+                    fileref["extension"] = "mp4"
+            if fileref["extension"] == "m3u8":
+                url = "ytdl:" + url
+                fileref["_ytdl_manifest"] = "hls"
+                fileref["extension"] = "mp4"
+            num += 1
+            fileref["status"] = status
+            fileref["num"] = num
+            yield Message.Url, url, fileref
 
     def _extract_status(self, status, files):
         if "mix_media_info" in status:
@@ -182,6 +186,14 @@ class WeiboExtractor(Extractor):
                     files.append(self._extract_video(info["media_info"]))
                 else:
                     self.log.debug("%s: Ignoring 'movie' video", status["id"])
+
+        if "url_struct" in status:
+            for item in status["url_struct"]:
+                pics = item.get("pic_infos")
+                if not pics:
+                    continue
+                for pic in pics.values():
+                    files.append(pic.get("largest") or pic["large"])
 
     def _extract_video(self, info):
         if info.get("live_status") == 1:

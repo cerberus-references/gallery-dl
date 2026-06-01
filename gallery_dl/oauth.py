@@ -20,7 +20,7 @@ import requests
 import requests.auth
 
 try:
-    from basedflare_session import BasedSession as _Session
+    from basedflare_session_redux import BasedSession as _Session
 except ImportError:
     _Session = requests.Session
 
@@ -48,7 +48,7 @@ class OAuth1Session(_Session):
     def __init__(self, consumer_key, consumer_secret,
                  token=None, token_secret=None):
 
-        requests.Session.__init__(self)
+        super().__init__(self)
         self.auth = OAuth1Client(
             consumer_key, consumer_secret,
             token, token_secret,

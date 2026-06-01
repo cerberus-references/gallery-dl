@@ -118,7 +118,7 @@ def build_setuptools():
                 "toml; python_version < '3.11'",
                 "truststore; python_version >= '3.10'",
                 "secretstorage; sys_platform == 'linux'",
-                "basedflare-session>=0.1.1",
+                "basedflare-session-redux>=0.3.0",
             ],
         },
         entry_points={

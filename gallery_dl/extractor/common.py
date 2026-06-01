@@ -27,7 +27,7 @@ from .. import config, output, text, util, dt, cache, exception
 urllib3 = requests.packages.urllib3
 
 try:
-    from basedflare_session import BasedSession as _Session
+    from basedflare_session_redux import BasedSession as _Session
 except ImportError:
     _Session = requests.Session
 

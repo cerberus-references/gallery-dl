@@ -50,9 +50,8 @@ class EveriaPostExtractor(EveriaExtractor):
 
     def items(self):
         url = self.root + self.groups[0] + "/"
+
         page = self.request(url).text
-        content = text.extr(page, 'itemprop="text">', "<h3")
-        urls = text.re(r'img.*?lazy-src="([^"]+)').findall(content)
 
         data = {
             "title": text.unescape(
@@ -61,13 +60,52 @@ class EveriaPostExtractor(EveriaExtractor):
             "post_url": text.unquote(url),
             "post_category": text.extr(
                 page, "post-in-category-", " ").capitalize(),
-            "count": len(urls),
         }
 
+        urls = []
+
+        def extract_images(html):
+            content = text.extr(
+                html,
+                '<div class="entry-content',
+                '<div class="page-links">'
+            )
+
+            if not content:
+                content = text.extr(
+                    html,
+                    '<div class="entry-content',
+                    '<!-- CONTENT END'
+                )
+
+            return text.re(
+                r'<img[^>]+src="(https://[^"]+/wp-content/uploads/[^"]+\.(?:webp|jpg|jpeg|png))"'
+            ).findall(content)
+
+        urls.extend(extract_images(page))
+
+        pages = text.re(
+            r'<a[^>]+href="([^"]+/[2-9][0-9]*/?)"[^>]*class="post-page-numbers"'
+        ).findall(page)
+
+        pages = list(dict.fromkeys(pages))
+
+        for page_url in pages:
+            try:
+                extra_page = self.request(page_url).text
+                urls.extend(extract_images(extra_page))
+            except Exception:
+                self.log.warning("Failed to fetch %s", page_url)
+
+        urls = list(dict.fromkeys(urls))
+
+        data["count"] = len(urls)
+
         yield Message.Directory, "", data
-        for data["num"], url in enumerate(urls, 1):
-            url = text.unquote(url)
-            yield Message.Url, url, text.nameext_from_url(url, data)
+
+        for data["num"], image_url in enumerate(urls, 1):
+            image_url = text.unquote(image_url)
+            yield Message.Url, image_url, text.nameext_from_url(image_url, data)
 
 
 class EveriaTagExtractor(EveriaExtractor):

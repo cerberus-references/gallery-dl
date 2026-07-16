@@ -75,6 +75,7 @@ modules = [
     "fapachi",
     "fikfap",
     "filester",
+    "fotki",
     "fitnakedgirls",
     "flickr",
     "foriio",

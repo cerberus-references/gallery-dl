@@ -66,6 +66,7 @@ modules = [
     "e621",
     "eporner",
     "erome",
+    "eromefan",
     "everia",
     "exhentai",
     "facebook",

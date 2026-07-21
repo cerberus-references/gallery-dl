@@ -337,6 +337,12 @@ Consider all listed sites to potentially be NSFW.
     <td>Albums, Search Results, User Profiles</td>
     <td></td>
 </tr>
+<tr id="eromefan" title="eromefan">
+    <td>EroMe.fan</td>
+    <td>https://erome.fan/</td>
+    <td>Albums, Search Results, User Profiles</td>
+    <td></td>
+</tr>
 <tr id="everia" title="everia">
     <td>EVERIA.CLUB</td>
     <td>https://everia.club/</td>

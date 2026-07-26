@@ -23,7 +23,7 @@ class VscoExtractor(Extractor):
     filename_fmt = "{id}.{extension}"
     archive_fmt = "{id}"
     browser = "firefox"
-    tls12 = False
+    tls12 = "True"
 
     def __init__(self, match):
         Extractor.__init__(self, match)
@@ -148,10 +148,12 @@ class VscoUserExtractor(Dispatch, VscoExtractor):
     def items(self):
         base = f"{self.root}/{self.user}/"
         return self._dispatch_extractors((
-            (VscoAvatarExtractor    , base + "avatar"),
-            (VscoGalleryExtractor   , base + "gallery"),
-            (VscoSpacesExtractor    , base + "spaces"),
-            (VscoCollectionExtractor, base + "collection"),
+            (VscoAvatarExtractor       , base + "avatar"),
+            (VscoGalleryExtractor      , base + "gallery"),
+            (VscoSpacesExtractor       , base + "spaces"),
+            (VscoCollectionExtractor   , base + "collection"),
+            (VscoJournalExtractor      , base + "journal"),
+            (VscoJournalPageExtractor  , base + "journal/p/1"),
         ), ("gallery",))
 
 
@@ -341,3 +343,178 @@ class VscoVideoExtractor(VscoExtractor):
             "height"        : media["height"],
             "description"   : media["description"],
         },)
+
+
+class VscoJournalExtractor(VscoExtractor):
+    """Extractor for a vsco user's journal articles (main page and individual articles)"""
+    subcategory = "journal"
+    # Pattern for main journal page and individual articles (excludes pagination URLs)
+    pattern = USER_PATTERN + r"/journal(?:/(?!p/)([^/?#]+))?$"
+    example = "https://vsco.co/USER/journal"
+
+    def images(self):
+        # Check if a specific article slug was provided
+        article_slug = self.groups[1] if self.groups and len(self.groups) > 1 else None
+
+        # Get the site ID and token from the main journal page
+        main_page_url = f"{self.root}/{self.user}/journal"
+        main_data = self._extract_preload_state(main_page_url)
+        site = self._extract_site(main_data)
+        sid = site["id"]
+
+        headers = {
+            "Authorization": "Bearer " + self._tkn,
+            "Accept": "application/json",
+        }
+
+        if article_slug:
+            # Fetch a specific article by searching through the articles list
+            url = f"{self.root}/api/2.0/articles"
+            params = {
+                "site_id": sid,
+                "limit": 50,
+                "page": 1
+            }
+
+            article = None
+            while True:
+                data = self.request_json(url, params=params, headers=headers)
+                articles = data.get("articles")
+                if not articles:
+                    break
+
+                for a in articles:
+                    if a.get("permalink") == article_slug:
+                        article = a
+                        break
+
+                if article:
+                    break
+
+                if len(articles) < params.get("limit", 50):
+                    break
+                params["page"] = params.get("page", 1) + 1
+
+            if not article:
+                self.log.warning(f"Article with slug '{article_slug}' not found.")
+                return
+
+            yield from self._extract_images_from_article(article)
+        else:
+            # Fetch all articles from the journal with pagination
+            url = f"{self.root}/api/2.0/articles"
+            params = {
+                "site_id": sid,
+                "limit": 12,
+                "page": 1
+            }
+
+            while True:
+                data = self.request_json(url, params=params, headers=headers)
+                articles = data.get("articles")
+                if not articles:
+                    break
+
+                for article in articles:
+                    yield from self._extract_images_from_article(article)
+
+                if len(articles) < params.get("limit", 12):
+                    break
+                params["page"] = params.get("page", 1) + 1
+
+    def _extract_images_from_article(self, article):
+        """Helper function to extract images from a single article."""
+        article_title = article.get("title", "")
+        article_description = article.get("description", "")
+        article_url = article.get("url", "")
+        article_id = article.get("id", "")
+        created_at = article.get("created_at", 0)
+
+        for item in article.get("body", []):
+            if item.get("type") == "image":
+                for img in item.get("content", []):
+                    if "responsive_url" in img:
+                        yield {
+                            "_id": img.get("id", ""),
+                            "is_video": False,
+                            "grid_name": "",
+                            "upload_date": created_at * 1000,
+                            "responsive_url": img.get("responsive_url", ""),
+                            "video_url": "",
+                            "image_meta": None,
+                            "width": img.get("width", 0),
+                            "height": img.get("height", 0),
+                            "description": article_title,
+                            "article_title": article_title,
+                            "article_description": article_description,
+                            "article_url": article_url,
+                            "article_id": article_id,
+                        }
+
+
+class VscoJournalPageExtractor(VscoExtractor):
+    """Extractor for a specific page of a vsco user's journal"""
+    subcategory = "journal"
+    pattern = USER_PATTERN + r"/journal/p/(\d+)"
+    example = "https://vsco.co/USER/journal/p/1"
+
+    def images(self):
+        page_number = int(self.groups[1])
+
+        # Get the site ID and token from the main journal page
+        main_page_url = f"{self.root}/{self.user}/journal"
+        main_data = self._extract_preload_state(main_page_url)
+        site = self._extract_site(main_data)
+        sid = site["id"]
+
+        headers = {
+            "Authorization": "Bearer " + self._tkn,
+            "Accept": "application/json",
+        }
+
+        # Fetch articles from the specified page
+        url = f"{self.root}/api/2.0/articles"
+        params = {
+            "site_id": sid,
+            "limit": 12,
+            "page": page_number
+        }
+
+        data = self.request_json(url, params=params, headers=headers)
+        articles = data.get("articles")
+
+        if not articles:
+            self.log.warning(f"No articles found on page {page_number}")
+            return
+
+        for article in articles:
+            yield from self._extract_images_from_article(article)
+
+    def _extract_images_from_article(self, article):
+        """Helper function to extract images from a single article."""
+        article_title = article.get("title", "")
+        article_description = article.get("description", "")
+        article_url = article.get("url", "")
+        article_id = article.get("id", "")
+        created_at = article.get("created_at", 0)
+
+        for item in article.get("body", []):
+            if item.get("type") == "image":
+                for img in item.get("content", []):
+                    if "responsive_url" in img:
+                        yield {
+                            "_id": img.get("id", ""),
+                            "is_video": False,
+                            "grid_name": "",
+                            "upload_date": created_at * 1000,
+                            "responsive_url": img.get("responsive_url", ""),
+                            "video_url": "",
+                            "image_meta": None,
+                            "width": img.get("width", 0),
+                            "height": img.get("height", 0),
+                            "description": article_title,
+                            "article_title": article_title,
+                            "article_description": article_description,
+                            "article_url": article_url,
+                            "article_id": article_id,
+                        }
